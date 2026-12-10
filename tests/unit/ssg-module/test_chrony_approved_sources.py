@@ -57,18 +57,21 @@ def test_reconcile_sources_across_recursive_includes(tmp_path):
     main = etc / "chrony.conf"
     nested = etc / "nested.conf"
     main.write_text("pool public.example iburst\nconfdir %s\nsourcedir %s\n" % (confdir, sourcedir))
+    main.chmod(0o600)
     (confdir / "site.conf").write_text("server time.example.mil iburst maxpoll 10\ninclude %s\n" % nested)
     nested.write_text("server other.example iburst\n")
     (sourcedir / "dhcp.sources").write_text("server dhcp.example iburst\n")
     tasks = render("linux_os/guide/services/ntp/chronyd_specify_remote_server/ansible/shared.yml", tmp_path)
     # Daemon parsing and activation are covered separately in Linux containers.
     tasks = [t for t in tasks if t["name"] not in ["Discover chronyd configuration validation support", "Validate the updated chrony configuration",
-        "Discover whether chrony is running", "Activate changed source configuration when chrony is running"]]
+        "Check for a running systemd manager", "Read current chrony unit state",
+        "Restart chrony units that are currently active"]]
     variables = {"var_multiple_time_servers": "time.example.mil, second.example.mil"}
     assert execute(tasks, tmp_path, variables, check=True) > 0
     assert "public.example" in main.read_text()
     assert execute(tasks, tmp_path, variables) > 0
     assert "public.example" not in main.read_text()
+    assert main.stat().st_mode & 0o777 == 0o600
     assert "server second.example.mil iburst" in main.read_text()
     assert "server time.example.mil" not in main.read_text()
     assert (confdir / "site.conf").read_text().startswith("server time.example.mil iburst maxpoll 10\n")
@@ -96,7 +99,8 @@ def test_missing_main_configuration_is_created(tmp_path):
     main.parent.mkdir()
     tasks = render("linux_os/guide/services/ntp/chronyd_specify_remote_server/ansible/shared.yml", tmp_path)
     tasks = [t for t in tasks if t["name"] not in ["Discover chronyd configuration validation support", "Validate the updated chrony configuration",
-        "Discover whether chrony is running", "Activate changed source configuration when chrony is running"]]
+        "Check for a running systemd manager", "Read current chrony unit state",
+        "Restart chrony units that are currently active"]]
     variables = {"var_multiple_time_servers": "time.example.mil"}
     assert execute(tasks, tmp_path, variables, check=True) > 0
     assert not main.exists()
@@ -118,7 +122,8 @@ def test_symlinked_configuration_preserves_links(tmp_path):
     include_link.symlink_to(include_target)
     tasks = render("linux_os/guide/services/ntp/chronyd_specify_remote_server/ansible/shared.yml", tmp_path)
     tasks = [t for t in tasks if t["name"] not in ["Discover chronyd configuration validation support", "Validate the updated chrony configuration",
-        "Discover whether chrony is running", "Activate changed source configuration when chrony is running"]]
+        "Check for a running systemd manager", "Read current chrony unit state",
+        "Restart chrony units that are currently active"]]
     variables = {"var_multiple_time_servers": "time.example.mil, second.example.mil"}
     assert execute(tasks, tmp_path, variables) > 0
     assert main.is_symlink() and include_link.is_symlink()
@@ -139,10 +144,27 @@ def test_confdir_uses_first_matching_basename(tmp_path):
     (second / "same.conf").write_text("server time.example.mil iburst\n")
     tasks = render("linux_os/guide/services/ntp/chronyd_specify_remote_server/ansible/shared.yml", tmp_path)
     tasks = [t for t in tasks if t["name"] not in ["Discover chronyd configuration validation support",
-        "Validate the updated chrony configuration", "Discover whether chrony is running",
-        "Activate changed source configuration when chrony is running"]]
+        "Validate the updated chrony configuration", "Check for a running systemd manager", "Read current chrony unit state",
+        "Restart chrony units that are currently active"]]
     assert execute(tasks, tmp_path, {"var_multiple_time_servers": "time.example.mil"}) > 0
     assert "server time.example.mil iburst" in main.read_text()
     assert (first / "same.conf").read_text() == ""
     assert (second / "same.conf").read_text() == "server time.example.mil iburst\n"
     assert execute(tasks, tmp_path, {"var_multiple_time_servers": "time.example.mil"}) == 0
+
+
+def test_fresh_unit_probe_survives_profile_assembly(tmp_path):
+    from ssg.ansible import AnsibleSnippetsProcessor
+
+    tasks = render("linux_os/guide/services/ntp/chronyd_specify_remote_server/ansible/shared.yml", tmp_path)
+    processor = AnsibleSnippetsProcessor([yaml.safe_dump(tasks)])
+    processor.process_snippets()
+    assembled = processor.get_ansible_tasks()
+    names = [t["name"] for t in assembled]
+    probe = next(t for t in assembled if t["name"] == "Read current chrony unit state")
+    restart = next(t for t in assembled if t["name"] == "Restart chrony units that are currently active")
+    assert names.index("Add missing approved chrony time sources") < names.index(probe["name"])
+    assert names.index(probe["name"]) < names.index(restart["name"])
+    assert probe["ansible.builtin.command"]["argv"][:2] == ["systemctl", "is-active"]
+    assert "services" not in str(probe.get("when", []))
+    assert restart["ansible.builtin.systemd"]["state"] == "restarted"
