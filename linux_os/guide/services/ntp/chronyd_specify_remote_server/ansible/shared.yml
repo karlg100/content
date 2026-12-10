@@ -5,127 +5,145 @@
 # disruption = low
 {{{ ansible_instantiate_variables("var_multiple_time_servers") }}}
 
-- name: "Check if chrony main config has active server/pool entries"
+- name: Normalize the approved chrony time sources
+  ansible.builtin.set_fact:
+    chrony_approved_sources: "{{ var_multiple_time_servers.split(',') | map('trim') | map('lower') | unique | list }}"
+
+- name: Validate approved chrony time source names
+  ansible.builtin.assert:
+    that:
+      - chrony_approved_sources | length > 0
+      - chrony_approved_sources | reject('match', '^[a-z0-9_.:%-]+$') | list | length == 0
+    fail_msg: Configure var_multiple_time_servers with comma-separated approved hostnames or IP addresses.
+
+- name: Discover the remote Python interpreter
+  ansible.builtin.setup:
+    gather_subset:
+      - '!all'
+      - '!min'
+      - python
+
+- name: Discover chrony configuration files and effective source declarations
   ansible.builtin.command:
-    cmd: grep -q '^[[:space:]]*\(server\|pool\)[[:space:]]\+[[:graph:]]\+' {{{ chrony_conf_path }}}
-  register: chrony_conf_has_servers
+    argv:
+      - "{{ ansible_facts.python.executable }}"
+      - -c
+      - |
+        import glob
+        import json
+        import os
+        import shlex
+        import sys
+        files = []
+        sources = []
+        visited = set()
+        active = set()
+        def read_config(path):
+            path = os.path.realpath(path)
+            if path in active:
+                raise ValueError("Recursive chrony include: " + path)
+            if path in visited:
+                return
+            if not os.path.isfile(path):
+                raise ValueError("Expected a regular chrony configuration file: " + path)
+            visited.add(path)
+            active.add(path)
+            files.append(path)
+            with open(path) as stream:
+                for raw in stream:
+                    words = shlex.split(raw, comments=True)
+                    if not words:
+                        continue
+                    key = words[0].lower()
+                    if key in ('server', 'pool', 'peer'):
+                        if len(words) < 2:
+                            raise ValueError("Missing chrony source in " + path)
+                        sources.append({'path': path, 'source': words[1].lower()})
+                    elif key in ('include', 'confdir', 'sourcedir'):
+                        selected = {}
+                        for location in words[1:]:
+                            if not os.path.isabs(location):
+                                raise ValueError("Expected an absolute chrony include path: " + location)
+                            pattern = location
+                            if key == 'confdir':
+                                pattern = os.path.join(location, '*.conf')
+                            elif key == 'sourcedir':
+                                pattern = os.path.join(location, '*.sources')
+                            for child in sorted(glob.glob(pattern)):
+                                if key == 'include':
+                                    read_config(child)
+                                else:
+                                    selected.setdefault(os.path.basename(child), child)
+                        for name in sorted(selected):
+                            read_config(selected[name])
+            active.remove(path)
+        if os.path.lexists(sys.argv[1]):
+            read_config(sys.argv[1])
+        print(json.dumps({'files': files, 'sources': sources}))
+      - {{{ chrony_conf_path }}}
+  register: chrony_configuration_discovery
   changed_when: false
-  failed_when: false
+  check_mode: false
 
-- name: "Extract sourcedir paths from chrony configuration"
-  ansible.builtin.shell:
-    cmd: |-
-      set -o pipefail
-      grep '^[[:space:]]*sourcedir[[:space:]]\+' {{{ chrony_conf_path }}} | awk '{print $2}'
-    executable: /bin/bash
-  register: chrony_sourcedir_paths
-  changed_when: false
-  failed_when: false
-  when: chrony_conf_has_servers.rc != 0
+- name: Retain the discovered chrony configuration
+  ansible.builtin.set_fact:
+    chrony_configuration: "{{ chrony_configuration_discovery.stdout | from_json }}"
 
-- name: "Check for server/pool entries in sourcedir .sources files"
-  ansible.builtin.shell:
-    cmd: |
-      for dir in {{ chrony_sourcedir_paths.stdout_lines | join(' ') }}; do
-        if [ -d "$dir" ]; then
-          grep -q -e '^[[:space:]]*server[[:space:]]\+[[:graph:]]\+' -e '^[[:space:]]*pool[[:space:]]\+[[:graph:]]\+' "$dir"/*.sources 2>/dev/null && exit 0
-        fi
-      done
-      exit 1
-  register: chrony_sourcedir_has_servers
-  changed_when: false
-  failed_when: false
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - chrony_sourcedir_paths.stdout_lines | length > 0
+- name: Remove unapproved chrony time source declarations
+  ansible.builtin.replace:
+    path: "{{ item }}"
+    regexp: "(?im)^[ \\t]*(?:server|pool|peer)[ \\t]+(?!(?:{{ chrony_approved_sources | map('regex_escape') | join('|') }})(?:[ \\t\\r]|$))[^\\r\\n]*(?:\\r?\\n|$)"
+    replace: ''
+  loop: "{{ chrony_configuration.files }}"
+  register: chrony_unapproved_sources
 
-- name: "Extract confdir paths from chrony configuration"
-  ansible.builtin.shell:
-    cmd: |-
-      set -o pipefail
-      grep '^[[:space:]]*confdir[[:space:]]\+' {{{ chrony_conf_path }}} | awk '{print $2}'
-    executable: /bin/bash
-  register: chrony_confdir_paths
-  changed_when: false
-  failed_when: false
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - (chrony_sourcedir_paths.stdout_lines | default([]) | length == 0 or chrony_sourcedir_has_servers.rc != 0)
-
-- name: "Check for server/pool entries in confdir .conf files"
-  ansible.builtin.shell:
-    cmd: |
-      for dir in {{ chrony_confdir_paths.stdout_lines | join(' ') }}; do
-        if [ -d "$dir" ]; then
-          grep -q -e '^[[:space:]]*server[[:space:]]\+[[:graph:]]\+' -e '^[[:space:]]*pool[[:space:]]\+[[:graph:]]\+' "$dir"/*.conf 2>/dev/null && exit 0
-        fi
-      done
-      exit 1
-  register: chrony_confdir_has_servers
-  changed_when: false
-  failed_when: false
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - chrony_confdir_paths.stdout_lines | default([]) | length > 0
-    - (chrony_sourcedir_paths.stdout_lines | default([]) | length == 0 or chrony_sourcedir_has_servers.rc != 0)
-
-- name: "Create sourcedir directory if needed"
-  ansible.builtin.file:
-    path: "{{ chrony_sourcedir_paths.stdout_lines[0] }}"
-    state: directory
-    mode: '0755'
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - chrony_sourcedir_paths.stdout_lines | default([]) | length > 0
-    - chrony_sourcedir_has_servers.rc != 0
-
-- name: "Add remote time servers to sourcedir .sources file"
-  ansible.builtin.lineinfile:
-    path: "{{ chrony_sourcedir_paths.stdout_lines[0] }}/ntp-servers.sources"
-    line: 'server {{ item }}'
-    state: present
-    create: true
-    mode: '0644'
-  loop: '{{ var_multiple_time_servers.split(",") }}'
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - chrony_sourcedir_paths.stdout_lines | default([]) | length > 0
-    - chrony_sourcedir_has_servers.rc != 0
-
-- name: "Create confdir directory if needed"
-  ansible.builtin.file:
-    path: "{{ chrony_confdir_paths.stdout_lines[0] }}"
-    state: directory
-    mode: '0755'
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - (chrony_sourcedir_paths.stdout_lines | default([]) | length == 0 or chrony_sourcedir_has_servers.rc != 0)
-    - chrony_confdir_paths.stdout_lines | default([]) | length > 0
-    - chrony_confdir_has_servers.rc != 0
-
-- name: "Add remote time servers to confdir .conf file"
-  ansible.builtin.lineinfile:
-    path: "{{ chrony_confdir_paths.stdout_lines[0] }}/ntp-servers.conf"
-    line: 'server {{ item }}'
-    state: present
-    create: true
-    mode: '0644'
-  loop: '{{ var_multiple_time_servers.split(",") }}'
-  when:
-    - chrony_conf_has_servers.rc != 0
-    - (chrony_sourcedir_paths.stdout_lines | default([]) | length == 0 or chrony_sourcedir_has_servers.rc != 0)
-    - chrony_confdir_paths.stdout_lines | default([]) | length > 0
-    - chrony_confdir_has_servers.rc != 0
-
-- name: "Add remote time servers to main chrony configuration"
+- name: Add missing approved chrony time sources
   ansible.builtin.lineinfile:
     path: {{{ chrony_conf_path }}}
-    line: 'server {{ item }}'
+    line: 'server {{ item }} iburst'
     state: present
     create: true
-    mode: 0644
-  loop: '{{ var_multiple_time_servers.split(",") }}'
+    mode: '0644'
+  loop: "{{ chrony_approved_sources | difference(chrony_configuration.sources | map(attribute='source') | list) }}"
+  register: chrony_missing_sources
+
+- name: Discover chronyd configuration validation support
+  ansible.builtin.command:
+    argv:
+      - chronyd
+      - -h
+  register: chronyd_help
+  changed_when: false
+  check_mode: false
   when:
-    - chrony_conf_has_servers.rc != 0
-    - (chrony_sourcedir_paths.stdout_lines | default([]) | length == 0 or chrony_sourcedir_has_servers.rc != 0)
-    - (chrony_confdir_paths.stdout_lines | default([]) | length == 0 or chrony_confdir_has_servers.rc != 0)
+    - chrony_unapproved_sources is changed or chrony_missing_sources is changed
+
+- name: Validate the updated chrony configuration
+  ansible.builtin.command:
+    argv:
+      - chronyd
+      - -p
+      - -f
+      - {{{ chrony_conf_path }}}
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - chronyd_help.stdout | default('') is search('(?m)^\\s*-p(?:\\s|$)')
+    - chrony_unapproved_sources is changed or chrony_missing_sources is changed
+
+- name: Discover whether chrony is running
+  ansible.builtin.service_facts:
+  when:
+    - chrony_unapproved_sources is changed or chrony_missing_sources is changed
+
+- name: Activate changed source configuration when chrony is running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - chronyd
+    - chrony
+  when:
+    - not ansible_check_mode
+    - chrony_unapproved_sources is changed or chrony_missing_sources is changed
+    - ((ansible_facts.services | default({})).get(item + '.service', (ansible_facts.services | default({})).get(item, {}))).get('state', '') == 'running'
