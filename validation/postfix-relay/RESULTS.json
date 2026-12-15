@@ -1,0 +1,341 @@
+{
+  "source_commit": "46e1b96c15b445ff09ee4af2dcfeefc23c1d8446",
+  "baseline_commit": "04f8d853d59fd8ceccffc6dabc87f5ddd5c79566",
+  "source_sha256": "588a4b2ce33f9ab7c885c530201d0fafcfc61f8a211b129f721827a2da4d38a9",
+  "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+  "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+  "environment": {
+    "distribution": "AlmaLinux 9.9",
+    "architecture": "aarch64",
+    "postfix": "3.5.25",
+    "ansible_core": "2.19.5",
+    "python": "3.12.16",
+    "jinja": "3.1.6",
+    "pyyaml": "6.0.5"
+  },
+  "baseline": {
+    "selected_cases": 5,
+    "expected_defects_reproduced": 4,
+    "control_case_passed": 1
+  },
+  "source_suite": {
+    "passed": 38,
+    "total": 38,
+    "native_cases": 28,
+    "controlled_fact_generated_cases": 10,
+    "results": [
+      {
+        "case": "wrong",
+        "passed": true
+      },
+      {
+        "case": "missing_parameter",
+        "passed": true
+      },
+      {
+        "case": "empty_configuration",
+        "passed": true
+      },
+      {
+        "case": "missing_configuration",
+        "passed": true
+      },
+      {
+        "case": "canonical",
+        "passed": true
+      },
+      {
+        "case": "spaces",
+        "passed": true
+      },
+      {
+        "case": "tabs_no_comma",
+        "passed": true
+      },
+      {
+        "case": "reverse_order",
+        "passed": true
+      },
+      {
+        "case": "permissive_prefix",
+        "passed": true
+      },
+      {
+        "case": "suffix_not_exact",
+        "passed": true
+      },
+      {
+        "case": "duplicate_bad_first",
+        "passed": true
+      },
+      {
+        "case": "duplicate_bad_last",
+        "passed": true
+      },
+      {
+        "case": "duplicate_canonical",
+        "passed": true
+      },
+      {
+        "case": "multiline_wrong",
+        "passed": true
+      },
+      {
+        "case": "multiline_correct",
+        "passed": true
+      },
+      {
+        "case": "multiline_comments",
+        "passed": true
+      },
+      {
+        "case": "correct_header_extra_continuation",
+        "passed": true
+      },
+      {
+        "case": "duplicate_multiline",
+        "passed": true
+      },
+      {
+        "case": "active_reload_and_smtp",
+        "passed": true
+      },
+      {
+        "case": "malformed_main_read_failure",
+        "passed": true
+      },
+      {
+        "case": "missing_master_rollback_existing",
+        "passed": true
+      },
+      {
+        "case": "missing_master_rollback_created",
+        "passed": true
+      },
+      {
+        "case": "injected_reload_failure_and_retry",
+        "passed": true
+      },
+      {
+        "case": "regular_file_metadata_preserved",
+        "passed": true
+      },
+      {
+        "case": "symlink_target_and_metadata_preserved",
+        "passed": true
+      },
+      {
+        "case": "symlink_validation_failure_rollback_and_retry",
+        "passed": true
+      },
+      {
+        "case": "dangling_symlink_target_created_and_converged",
+        "passed": true
+      },
+      {
+        "case": "dangling_symlink_validation_failure_rollback_and_retry",
+        "passed": true
+      },
+      {
+        "case": "generated_positive_control",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:DISA_STIG_RHEL_09_252050",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:low_complexity",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:low_disruption",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:medium_severity",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:no_reboot_needed",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:postfix_prevent_unrestricted_relay",
+        "passed": true
+      },
+      {
+        "case": "generated_gate_off:restrict_strategy",
+        "passed": true
+      },
+      {
+        "case": "generated_missing_package_fact:kernel-core",
+        "passed": true
+      },
+      {
+        "case": "generated_missing_package_fact:postfix",
+        "passed": true
+      }
+    ]
+  },
+  "generated_role_suites": [
+    {
+      "variant": "rhel8-standard",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "1201c7bf35eda6dfae508e994be0ff63df550bc3af07dff93b0804771f87c750",
+      "role_tasks_sha256": "154992d25d2a9c540cecc5c5af39128a42cffe8e629c1b61bf5de20e0fbf3553",
+      "repository": "karlg100/ansible-role-rhel8-stig",
+      "base_sha": "cc588d67e498a6794d95837df17083420d5c289e",
+      "commit": "62cc4b9249f35cdad13fc13e81a4604528921ecb",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel8-stig/commit/62cc4b9249f35cdad13fc13e81a4604528921ecb"
+    },
+    {
+      "variant": "rhel8-gui",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "3f3c4fdd1a5d5b739d6740e956a18c99f7e2be6254d93f30f044eeba02e3c3a3",
+      "role_tasks_sha256": "6eb4621e6273f171150ff399037bb0e6f408b8efedbd35e355fc244a3f92fd63",
+      "repository": "karlg100/ansible-role-rhel8-stig_gui",
+      "base_sha": "67ec2825fdabc8630712c73f590cc8e6be5b0157",
+      "commit": "5ac13613b347b88d0e955092922b96d0da5f681d",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel8-stig_gui/commit/5ac13613b347b88d0e955092922b96d0da5f681d"
+    },
+    {
+      "variant": "rhel9-standard",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "603a822745df4363eb792a632b13ca2f8037f9681a093e6fdb6760db6c8c60bf",
+      "role_tasks_sha256": "41e94d1df529d23f4517b570973960dfff05c1e73d6e6363d4a71038c1a1feea",
+      "repository": "karlg100/ansible-role-rhel9-stig",
+      "base_sha": "5609d23e4c2b5de7de3b70dca832fc9dbac361c7",
+      "commit": "53a8da78b1e59e42fbeb9fc977bfb5769db6dd73",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel9-stig/commit/53a8da78b1e59e42fbeb9fc977bfb5769db6dd73"
+    },
+    {
+      "variant": "rhel9-gui",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "e4b4d204821d12e4eb9abb8c444609a3dfc4a7d308a06099b23c2c1876f53583",
+      "role_tasks_sha256": "2cc904ee5974de0330227a7f5765ed624ef0eb4397612e8c1c3a6d9f054533a5",
+      "repository": "karlg100/ansible-role-rhel9-stig_gui",
+      "base_sha": "3b3db68364a56204515681fc8e12d79b98cbf28d",
+      "commit": "dd8dc6a53bbd31392d55ab76eac84613128332d9",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel9-stig_gui/commit/dd8dc6a53bbd31392d55ab76eac84613128332d9"
+    },
+    {
+      "variant": "rhel10-standard",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "11dff6a86dfc806f145f80ed56bc4eb3088bdef1425c8059f08eeeccf3e0a30e",
+      "role_tasks_sha256": "4dd671c3e73374445d1d25dc215f6176f2852b6b9e43a2008ed1060f6ae48adf",
+      "repository": "karlg100/ansible-role-rhel10-stig",
+      "base_sha": "e9619adbdc42120e07919fcb930870bf28ab24a5",
+      "commit": "3b9c4e278ea50e2d0b4f029b48040113798f816f",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel10-stig/commit/3b9c4e278ea50e2d0b4f029b48040113798f816f"
+    },
+    {
+      "variant": "rhel10-gui",
+      "passed": 10,
+      "total": 10,
+      "harness_sha256": "ac9f2ab25cfde038566c926a4010aa6d3bf0ae365291779a070b09595b53c41f",
+      "rendered_tasks_sha256": "0917d59b20fc4601e5a29d9fe41dd059be17d27a4bd263258273348fbc2e7f3e",
+      "actual_slice_sha256": "433675fc0f260a2129b01ae88a686d2b189d2834a8b072dad44f62036d9f262d",
+      "role_tasks_sha256": "e1e1fe813d673dbc538c404462985cd93735801085c4304a425f64739c31f0c7",
+      "repository": "karlg100/ansible-role-rhel10-stig_gui",
+      "base_sha": "cec0dfb026e4715faad88511dbfdbe3a450874d8",
+      "commit": "311ba18c211077b9e09bdb7abb4965862348d268",
+      "commit_url": "https://github.com/karlg100/ansible-role-rhel10-stig_gui/commit/311ba18c211077b9e09bdb7abb4965862348d268"
+    }
+  ],
+  "generated_transplant_checks": [
+    {
+      "product": "rhel8",
+      "variant": "standard",
+      "base_sha": "cc588d67e498a6794d95837df17083420d5c289e",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    },
+    {
+      "product": "rhel8",
+      "variant": "gui",
+      "base_sha": "67ec2825fdabc8630712c73f590cc8e6be5b0157",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    },
+    {
+      "product": "rhel9",
+      "variant": "standard",
+      "base_sha": "5609d23e4c2b5de7de3b70dca832fc9dbac361c7",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    },
+    {
+      "product": "rhel9",
+      "variant": "gui",
+      "base_sha": "3b3db68364a56204515681fc8e12d79b98cbf28d",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    },
+    {
+      "product": "rhel10",
+      "variant": "standard",
+      "base_sha": "e9619adbdc42120e07919fcb930870bf28ab24a5",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    },
+    {
+      "product": "rhel10",
+      "variant": "gui",
+      "base_sha": "cec0dfb026e4715faad88511dbfdbe3a450874d8",
+      "generated_task_count": 6,
+      "unrelated_tasks_preserved": true,
+      "unrelated_bytes_preserved": true,
+      "all_original_gates_and_tags_preserved": true,
+      "exact_generated_source_task_equality": true
+    }
+  ],
+  "builds": [
+    "rhel8",
+    "rhel9",
+    "rhel10",
+    "ol7",
+    "ol8"
+  ],
+  "static_checks": {
+    "project_ansible_lint": "passed",
+    "project_yamllint": "passed",
+    "whitespace": "passed",
+    "slice_extraction_semantic_comparisons": "6/6 passed"
+  },
+  "limitations": [
+    "Controlled package facts exercise the generated guard logic; they do not prove native package-absent-host acceptance.",
+    "Native Postfix acceptance is limited to AlmaLinux 9.9 userspace. No full-role, systemd, reboot, native RHEL8/RHEL10 or full-mail-delivery acceptance is claimed.",
+    "SMTP probes submitted no DATA. OVAL and Bash were not changed or tested as complete scanner/remediation pipelines."
+  ]
+}
