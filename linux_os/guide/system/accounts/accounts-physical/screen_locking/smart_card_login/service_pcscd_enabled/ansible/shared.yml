@@ -54,5 +54,5 @@
   tags:
     - special_service_block
 {{% else %}}
-JINJA TEMPLATE ERROR: Unknown init system '{{{ init_system }}}'
+{{{ "JINJA TEMPLATE ERROR: Unknown init system '" ~ init_system ~ "'" }}}
 {{% endif %}}

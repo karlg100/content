@@ -2623,7 +2623,7 @@ Part of the grub2_bootloader_argument_absent template.
 #}}
 {{%- macro ansible_remove_rainerscript_block_entries(rule_title, block_type, pattern='', selector='', register='') -%}}
 {{%- set block_content -%}}(?:[^()"'\#]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\#[^\n]*(?:\n|$)){{%- endset -%}}
-- name: "{{{ rule_title }}} - Find rsyslog Configuration Files"
+- name: "{{{ rule_title }}} - Find rsyslog Files for {{{ selector + ' ' if selector else '' }}}{{{ block_type }}}(){{{ ' ' + pattern if pattern else '' }}}"
   ansible.builtin.find:
     paths: /etc/rsyslog.d
     patterns: '*.conf'
